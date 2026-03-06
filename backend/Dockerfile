@@ -17,7 +17,8 @@ ENV PATH="/app/.venv/bin:$PATH"
 ENV PYTHONPATH="/app"
 
 RUN mkdir -p /app/storage/reports
+RUN chmod +x /app/backend/entrypoint.sh
 
 EXPOSE 8000
 
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+ENTRYPOINT ["/app/backend/entrypoint.sh"]
