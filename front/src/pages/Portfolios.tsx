@@ -7,7 +7,7 @@ import { TableSkeleton } from '../components/ui/TableSkeleton';
 import { Portfolio, PaginatedResponse } from '../types';
 import { ColumnDef } from '@tanstack/react-table';
 import { Link } from 'react-router-dom';
-import { GlassButton, TrendBadge } from '../components/GlassComponents';
+import { GlassButton } from '../components/GlassComponents';
 import { Plus } from 'lucide-react';
 
 export const Portfolios: React.FC = () => {
@@ -24,24 +24,23 @@ export const Portfolios: React.FC = () => {
     },
     {
       accessorKey: 'client_id',
-      header: 'Client ID',
-      cell: ({ row }) => <Link to={`/clients/${row.original.client_id}`} className="text-blue-400 hover:underline">{row.original.client_id}</Link>,
-    },
-    {
-      accessorKey: 'total_value',
-      header: 'Total Value',
-      cell: ({ row }) => <span>{row.original.total_value.toLocaleString()} {row.original.currency}</span>,
-    },
-    {
-      accessorKey: 'pnl',
-      header: 'P&L',
+      header: 'Client',
       cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <span className={row.original.pnl >= 0 ? 'text-green-400' : 'text-red-400'}>
-            {row.original.pnl > 0 ? '+' : ''}{row.original.pnl.toLocaleString()} {row.original.currency}
-          </span>
-          <TrendBadge value={row.original.pnl_percent} />
-        </div>
+        <Link to={`/clients/${row.original.client_id}`} className="text-blue-400 hover:underline text-xs font-mono">
+          {row.original.client_id.slice(0, 8)}...
+        </Link>
+      ),
+    },
+    {
+      accessorKey: 'currency',
+      header: 'Currency',
+      cell: ({ row }) => <span className="px-2 py-1 bg-white/10 rounded text-xs">{row.original.currency}</span>,
+    },
+    {
+      accessorKey: 'position_count',
+      header: 'Positions',
+      cell: ({ row }) => (
+        <span className="px-2 py-1 bg-white/10 rounded text-xs font-mono">{row.original.position_count}</span>
       ),
     },
     {

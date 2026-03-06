@@ -4,18 +4,30 @@ import { apiClient } from '../api/client';
 import { PageHeader } from '../components/ui/PageHeader';
 import { GlassCard, DisplayText, BodyText, TrendBadge } from '../components/GlassComponents';
 import { AreaChart, Area, ResponsiveContainer, Tooltip } from 'recharts';
-import { Activity, Users, PieChart, CheckCircle, XCircle } from 'lucide-react';
+import { Activity, Users, PieChart, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 
 export const Dashboard: React.FC = () => {
-  const { data: summary } = useQuery({
-    queryKey: ['portfolios', 'summary'],
-    queryFn: () => apiClient.get('/portfolios/summary').then(res => res.data),
+  const { data: clientsData } = useQuery({
+    queryKey: ['clients', 'dashboard'],
+    queryFn: () => apiClient.get('/clients?per_page=1').then(res => res.data),
+  });
+
+  const { data: instrumentsData } = useQuery({
+    queryKey: ['instruments', 'dashboard'],
+    queryFn: () => apiClient.get('/instruments?per_page=1').then(res => res.data),
   });
 
   const { data: status } = useQuery({
     queryKey: ['market', 'status'],
     queryFn: () => apiClient.get('/market/status').then(res => res.data),
   });
+
+  const { data: topInstruments } = useQuery({
+    queryKey: ['instruments', 'top'],
+    queryFn: () => apiClient.get('/instruments?per_page=5').then(res => res.data),
+  });
+
+  const marketData = status?.data;
 
   return (
     <div className="space-y-6">
@@ -24,14 +36,12 @@ export const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <GlassCard className="p-6 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
-            <BodyText className="text-sm text-white/50">Total Value</BodyText>
+            <BodyText className="text-sm text-white/50">Portfolios</BodyText>
             <div className="p-2 bg-white/5 rounded-lg text-white/70"><Activity size={20} /></div>
           </div>
           <div>
-            <DisplayText className="text-3xl text-white mb-2">
-              {summary?.total_value ? new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(summary.total_value) : '---'}
-            </DisplayText>
-            <TrendBadge value={2.4} />
+            <DisplayText className="text-3xl text-white mb-2">---</DisplayText>
+            <div className="text-xs text-white/40">Total value</div>
           </div>
         </GlassCard>
 
@@ -41,8 +51,10 @@ export const Dashboard: React.FC = () => {
             <div className="p-2 bg-white/5 rounded-lg text-white/70"><Users size={20} /></div>
           </div>
           <div>
-            <DisplayText className="text-3xl text-white mb-2">1,245</DisplayText>
-            <TrendBadge value={5.1} />
+            <DisplayText className="text-3xl text-white mb-2">
+              {clientsData?.meta?.total ?? '---'}
+            </DisplayText>
+            <div className="text-xs text-white/40">Registered</div>
           </div>
         </GlassCard>
 
@@ -52,7 +64,9 @@ export const Dashboard: React.FC = () => {
             <div className="p-2 bg-white/5 rounded-lg text-white/70"><PieChart size={20} /></div>
           </div>
           <div>
-            <DisplayText className="text-3xl text-white mb-2">8,432</DisplayText>
+            <DisplayText className="text-3xl text-white mb-2">
+              {instrumentsData?.meta?.total ?? '---'}
+            </DisplayText>
             <div className="text-xs text-white/40">Active listings</div>
           </div>
         </GlassCard>
@@ -61,12 +75,22 @@ export const Dashboard: React.FC = () => {
           <div className="flex items-center justify-between mb-4">
             <BodyText className="text-sm text-white/50">T-Invest API</BodyText>
             <div className="p-2 bg-white/5 rounded-lg text-white/70">
-              {status?.status === 'online' ? <CheckCircle size={20} className="text-green-400" /> : <XCircle size={20} className="text-red-400" />}
+              {marketData?.available ? (
+                <CheckCircle size={20} className="text-green-400" />
+              ) : marketData ? (
+                <XCircle size={20} className="text-red-400" />
+              ) : (
+                <AlertCircle size={20} className="text-yellow-400" />
+              )}
             </div>
           </div>
           <div>
-            <DisplayText className="text-3xl text-white mb-2 capitalize">{status?.status || 'Unknown'}</DisplayText>
-            <div className="text-xs text-white/40">System status</div>
+            <DisplayText className="text-3xl text-white mb-2 capitalize">
+              {marketData?.available ? 'Online' : marketData ? 'Offline' : 'Loading'}
+            </DisplayText>
+            <div className="text-xs text-white/40">
+              {marketData?.mode ? `Mode: ${marketData.mode}` : 'System status'}
+            </div>
           </div>
         </GlassCard>
       </div>
@@ -100,35 +124,33 @@ export const Dashboard: React.FC = () => {
         
         <GlassCard className="p-6">
           <div className="mb-4 flex justify-between items-center">
-            <DisplayText className="text-lg">Top Movers</DisplayText>
-            <button className="text-[#D4FF00] text-xs hover:underline">View All</button>
+            <DisplayText className="text-lg">Instruments</DisplayText>
           </div>
           <div className="space-y-3">
-            {/* Mock data for movers */}
-            {[
-              { id: '1', name: 'LUKOIL', type: 'Equity', price: 7250, change: 1.5, isin: 'RU0009024277' },
-              { id: '2', name: 'Sberbank', type: 'Equity', price: 285.5, change: 0.8, isin: 'RU0009029540' },
-              { id: '3', name: 'Norilsk Nickel', type: 'Equity', price: 16400, change: -0.5, isin: 'RU0009028609' },
-            ].map((item) => (
+            {(topInstruments?.data || []).slice(0, 5).map((item: any) => (
               <div key={item.id} className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors cursor-pointer">
                 <div className="flex items-center gap-3">
-                  <img 
-                    src={`https://invest-brands.cdn-tinkoff.ru/${item.isin}x640.png`} 
-                    className="w-8 h-8 rounded-full bg-white/10"
-                    onError={(e) => {e.currentTarget.style.display = 'none'}}
-                    alt={item.name}
-                  />
+                  {item.isin && (
+                    <img 
+                      src={`https://invest-brands.cdn-tinkoff.ru/${item.isin}x640.png`} 
+                      className="w-8 h-8 rounded-full bg-white/10"
+                      onError={(e) => {e.currentTarget.style.display = 'none'}}
+                      alt={item.name}
+                    />
+                  )}
                   <div>
                      <div className="text-sm font-medium text-white">{item.name}</div>
-                     <div className="text-[10px] text-white/40">{item.type}</div>
+                     <div className="text-[10px] text-white/40">{item.type_name || item.currency}</div>
                   </div>
                 </div>
                 <div className="text-right">
-                   <div className="text-sm text-white">{item.price.toLocaleString()} ₽</div>
-                   <TrendBadge value={item.change} />
+                   <div className="text-xs text-white/50">{item.currency}</div>
                 </div>
               </div>
             ))}
+            {(!topInstruments?.data || topInstruments.data.length === 0) && (
+              <div className="text-white/30 text-sm text-center py-4">No instruments yet</div>
+            )}
           </div>
         </GlassCard>
       </div>

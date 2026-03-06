@@ -6,7 +6,6 @@ import { DataTable } from '../components/ui/DataTable';
 import { TableSkeleton } from '../components/ui/TableSkeleton';
 import { Issuer, PaginatedResponse } from '../types';
 import { ColumnDef } from '@tanstack/react-table';
-import { Link } from 'react-router-dom';
 import { GlassButton } from '../components/GlassComponents';
 
 export const Issuers: React.FC = () => {
@@ -19,27 +18,44 @@ export const Issuers: React.FC = () => {
     {
       accessorKey: 'full_name',
       header: 'Name',
-      cell: ({ row }) => <div className="font-medium">{row.original.full_name}</div>,
+      cell: ({ row }) => (
+        <div className="flex items-center gap-3">
+          {row.original.isin && (
+            <img
+              src={`https://invest-brands.cdn-tinkoff.ru/${row.original.isin}x640.png`}
+              className="w-6 h-6 rounded-full bg-white/10"
+              onError={(e) => {e.currentTarget.style.display = 'none'}}
+              alt=""
+            />
+          )}
+          <div>
+            <div className="font-medium">{row.original.full_name}</div>
+            {row.original.short_name && (
+              <div className="text-xs text-white/40">{row.original.short_name}</div>
+            )}
+          </div>
+        </div>
+      ),
     },
     {
       accessorKey: 'ticker',
       header: 'Ticker',
-      cell: ({ row }) => <span className="px-2 py-1 bg-white/10 rounded text-xs">{row.original.ticker}</span>,
+      cell: ({ row }) => row.original.ticker ? <span className="px-2 py-1 bg-white/10 rounded text-xs">{row.original.ticker}</span> : <span className="text-white/30">—</span>,
     },
     {
-      accessorKey: 'sector',
+      accessorKey: 'sector_name',
       header: 'Sector',
+      cell: ({ row }) => <span className="text-white/70">{row.original.sector_name || '—'}</span>,
     },
     {
       accessorKey: 'country',
       header: 'Country',
     },
     {
-      id: 'actions',
+      accessorKey: 'instrument_count',
+      header: 'Instruments',
       cell: ({ row }) => (
-        <Link to={`/issuers/${row.original.id}`}>
-          <GlassButton variant="ghost" className="text-xs px-3 py-1">Open</GlassButton>
-        </Link>
+        <span className="px-2 py-1 bg-white/10 rounded text-xs font-mono">{row.original.instrument_count}</span>
       ),
     },
   ];

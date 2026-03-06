@@ -49,8 +49,7 @@ export const Profile: React.FC = () => {
 
   const onProfileSubmit = async (data: any) => {
     try {
-      await apiClient.put('/auth/me', data);
-      // Update store
+      await apiClient.put('/users/me', data);
     } catch (error) {
       console.error(error);
     }
@@ -58,7 +57,7 @@ export const Profile: React.FC = () => {
 
   const onPasswordSubmit = async (data: any) => {
     try {
-      await apiClient.post('/auth/change-password', data);
+      await apiClient.post('/users/me/password', data);
       resetPassword();
     } catch (error) {
       console.error(error);

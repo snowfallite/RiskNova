@@ -32,7 +32,8 @@ export const Login: React.FC = () => {
     try {
       setError(null);
       const response = await apiClient.post('/auth/login', data);
-      login(response.data.access_token, response.data.user);
+      const accessToken = response.data.data.access_token;
+      await login(accessToken);
       navigate('/');
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Failed to login');
@@ -56,7 +57,7 @@ export const Login: React.FC = () => {
             <GlassInput
               {...register('email')}
               type="email"
-              placeholder="admin@lumina.finance"
+              placeholder="admin@risknova.ru"
               className="w-full"
             />
             {errors.email && <p className="text-red-400 text-xs mt-1">{errors.email.message}</p>}
@@ -89,7 +90,7 @@ export const Login: React.FC = () => {
         </form>
 
         <div className="mt-8 text-center">
-          <BodyText className="text-xs">Lumina Finance &copy; 2024</BodyText>
+          <BodyText className="text-xs">RiskNova &copy; 2025</BodyText>
         </div>
       </GlassCard>
     </div>

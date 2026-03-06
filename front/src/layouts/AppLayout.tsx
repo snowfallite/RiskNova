@@ -66,9 +66,9 @@ export const AppLayout: React.FC = () => {
         <div className={cn("p-6 flex items-center", isCollapsed ? "justify-center" : "justify-between")}>
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#D4FF00] to-[#0A84FF] flex items-center justify-center shadow-[0_0_15px_rgba(212,255,0,0.3)] shrink-0">
-              <span className="text-black font-bold text-sm">L</span>
+              <span className="text-black font-bold text-sm">R</span>
             </div>
-            {!isCollapsed && <span className="text-xl font-medium tracking-tight text-white whitespace-nowrap">Lumina</span>}
+            {!isCollapsed && <span className="text-xl font-medium tracking-tight text-white whitespace-nowrap">RiskNova</span>}
           </div>
           {isMobile ? (
             <button onClick={() => setIsSidebarOpen(false)} className="text-white/50 hover:text-white">

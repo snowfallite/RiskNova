@@ -6,8 +6,6 @@ import { DataTable } from '../components/ui/DataTable';
 import { TableSkeleton } from '../components/ui/TableSkeleton';
 import { Instrument, PaginatedResponse } from '../types';
 import { ColumnDef } from '@tanstack/react-table';
-import { Link } from 'react-router-dom';
-import { GlassButton, TrendBadge } from '../components/GlassComponents';
 
 export const Instruments: React.FC = () => {
   const { data, isLoading } = useQuery<PaginatedResponse<Instrument>>({
@@ -21,43 +19,42 @@ export const Instruments: React.FC = () => {
       header: 'Name',
       cell: ({ row }) => (
         <div className="flex items-center gap-3">
-          <img 
-            src={`https://invest-brands.cdn-tinkoff.ru/${row.original.isin}x640.png`} 
-            className="w-6 h-6 rounded-full bg-white/10"
-            onError={(e) => {e.currentTarget.style.display = 'none'}}
-            alt=""
-          />
+          {row.original.isin && (
+            <img 
+              src={`https://invest-brands.cdn-tinkoff.ru/${row.original.isin}x640.png`} 
+              className="w-6 h-6 rounded-full bg-white/10"
+              onError={(e) => {e.currentTarget.style.display = 'none'}}
+              alt=""
+            />
+          )}
           <span className="font-medium">{row.original.name}</span>
         </div>
       ),
     },
     {
-      accessorKey: 'ticker',
-      header: 'Ticker',
-      cell: ({ row }) => <span className="px-2 py-1 bg-white/10 rounded text-xs">{row.original.ticker}</span>,
+      accessorKey: 'figi',
+      header: 'FIGI',
+      cell: ({ row }) => <span className="text-xs font-mono text-white/60">{row.original.figi || '—'}</span>,
     },
     {
-      accessorKey: 'type',
+      accessorKey: 'type_name',
       header: 'Type',
-      cell: ({ row }) => <span className="capitalize text-white/70">{row.original.type}</span>,
+      cell: ({ row }) => <span className="capitalize text-white/70">{row.original.type_name || '—'}</span>,
     },
     {
-      accessorKey: 'last_price',
-      header: 'Last Price',
-      cell: ({ row }) => <span>{row.original.last_price.toLocaleString()} {row.original.currency}</span>,
+      accessorKey: 'currency',
+      header: 'Currency',
+      cell: ({ row }) => <span className="px-2 py-1 bg-white/10 rounded text-xs">{row.original.currency}</span>,
     },
     {
-      accessorKey: 'change_percent',
-      header: 'Change (24h)',
-      cell: ({ row }) => <TrendBadge value={row.original.change_percent} />,
+      accessorKey: 'lot_size',
+      header: 'Lot Size',
+      cell: ({ row }) => <span className="text-white/70">{row.original.lot_size}</span>,
     },
     {
-      id: 'actions',
-      cell: ({ row }) => (
-        <Link to={`/instruments/${row.original.figi}`}>
-          <GlassButton variant="ghost" className="text-xs px-3 py-1">Open</GlassButton>
-        </Link>
-      ),
+      accessorKey: 'exchange',
+      header: 'Exchange',
+      cell: ({ row }) => <span className="text-white/50 text-xs">{row.original.exchange || '—'}</span>,
     },
   ];
 

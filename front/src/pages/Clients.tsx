@@ -6,7 +6,6 @@ import { DataTable } from '../components/ui/DataTable';
 import { TableSkeleton } from '../components/ui/TableSkeleton';
 import { Client, PaginatedResponse } from '../types';
 import { ColumnDef } from '@tanstack/react-table';
-import { Link } from 'react-router-dom';
 import { GlassButton } from '../components/GlassComponents';
 import { Plus } from 'lucide-react';
 
@@ -25,26 +24,25 @@ export const Clients: React.FC = () => {
     {
       accessorKey: 'email',
       header: 'Email',
-      cell: ({ row }) => <span className="text-white/70">{row.original.email}</span>,
+      cell: ({ row }) => <span className="text-white/70">{row.original.email || '—'}</span>,
     },
     {
       accessorKey: 'phone',
       header: 'Phone',
-      cell: ({ row }) => <span className="text-white/70">{row.original.phone}</span>,
+      cell: ({ row }) => <span className="text-white/70">{row.original.phone || '—'}</span>,
     },
     {
-      accessorKey: 'risk_profile',
+      accessorKey: 'risk_profile_name',
       header: 'Risk Profile',
-      cell: ({ row }) => <span className="capitalize px-2 py-1 bg-white/10 rounded text-xs">{row.original.risk_profile}</span>,
+      cell: ({ row }) => row.original.risk_profile_name ? (
+        <span className="capitalize px-2 py-1 bg-white/10 rounded text-xs">{row.original.risk_profile_name}</span>
+      ) : <span className="text-white/30">—</span>,
     },
     {
-      id: 'actions',
+      accessorKey: 'portfolio_count',
+      header: 'Portfolios',
       cell: ({ row }) => (
-        <div className="flex gap-2">
-          <Link to={`/clients/${row.original.id}`}>
-            <GlassButton variant="ghost" className="text-xs px-3 py-1">Open</GlassButton>
-          </Link>
-        </div>
+        <span className="px-2 py-1 bg-white/10 rounded text-xs font-mono">{row.original.portfolio_count}</span>
       ),
     },
   ];
