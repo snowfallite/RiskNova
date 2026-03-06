@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+    <title>Lumina Finance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+      
+      :root {
+        --sat: env(safe-area-inset-top);
+        --sab: env(safe-area-inset-bottom);
+        --sal: env(safe-area-inset-left);
+        --sar: env(safe-area-inset-right);
+        color-scheme: dark;
+      }
+
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #050505;
+        overflow: hidden;
+        /* Safe area padding for the whole body to prevent cutting off */
+        padding-left: var(--sal);
+        padding-right: var(--sar);
+      }
+
+      /* Custom Scrollbar for Glass effect */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .glass-panel {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(40px);
+        -webkit-backdrop-filter: blur(40px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      }
+      
+      .glass-card-hover:hover {
+        transform: translateY(-4px);
+        background: rgba(255, 255, 255, 0.07);
+        border-color: rgba(255, 255, 255, 0.15);
+        box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
+      }
+
+      .text-glow {
+        text-shadow: 0 0 20px rgba(212, 255, 0, 0.3);
+      }
+      
+      .neon-border-glow:focus-within {
+        border-color: rgba(212, 255, 0, 0.5);
+        box-shadow: 0 0 15px rgba(212, 255, 0, 0.1);
+      }
+
+      /* Subtle noise texture */
+      .bg-noise {
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+        pointer-events: none;
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        z-index: 0;
+      }
+      
+      /* Mobile optimizations */
+      @media (max-width: 768px) {
+        .glass-panel {
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+        }
+      }
+
+      /* Fix Chrome Autofill background */
+      input:-webkit-autofill,
+      input:-webkit-autofill:hover, 
+      input:-webkit-autofill:focus, 
+      input:-webkit-autofill:active {
+          -webkit-text-fill-color: white !important;
+          -webkit-box-shadow: 0 0 0px 1000px #111111 inset !important;
+          background-color: transparent !important;
+          transition: background-color 5000s ease-in-out 0s, color 5000s ease-in-out 0s;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://esm.sh/@google/genai@^1.38.0",
+    "recharts": "https://esm.sh/recharts@^3.7.0",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "react": "https://esm.sh/react@^19.2.4",
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "lucide-react": "https://esm.sh/lucide-react@^0.563.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-[#050505] text-white/90 h-screen w-screen flex flex-col overflow-hidden">
+    <div id="root" class="h-full w-full relative z-10 flex flex-col"></div>
+    <div class="bg-noise fixed inset-0 z-0"></div>
+    <!-- Ambient glowing orbs -->
+    <div class="fixed top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-[#D4FF00] rounded-full blur-[180px] opacity-[0.04] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] bg-[#0A84FF] rounded-full blur-[180px] opacity-[0.03] pointer-events-none z-0"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
