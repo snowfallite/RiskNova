@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Bash(uv run:*)",
+      "Bash(uv add:*)",
+      "Bash(uv sync:*)",
+      "Bash(bash -n C:/Users/sunny/Desktop/RiskNova/entrypoint.sh)",
+      "Bash(for f:*)",
+      "Bash(do echo:*)",
+      "Read(//c/Users/sunny/Desktop/RiskNova/front/components/**)",
+      "Bash(done)",
+      "Bash(find /c/Users/sunny/Desktop/RiskNova/src -name *.py)",
+      "Bash(xargs grep:*)",
+      "Bash(xargs -I{} sh -c \"echo \"\"=== {} ===\"\" && cat \"\"{}\"\"\")",
+      "Bash(grep -n \"\"\"sector\"\"\" src/services/broker_api_service.py)"
+    ]
+  }
+}

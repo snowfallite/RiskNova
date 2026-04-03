@@ -1,0 +1,27 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+
+# Environment secrets
+.env
+.env.local
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# IDE
+.vscode/
+.idea/
+
+# Docs / media
+docs/
+pics/
+
+# Frontend (built separately, not needed in API image)
+front/
+
+# Old backend folder
+backend/

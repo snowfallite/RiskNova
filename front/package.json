@@ -1,5 +1,5 @@
 {
-  "name": "risknova",
+  "name": "risknova-frontend",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -9,24 +9,21 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.2.2",
-    "@tanstack/react-query": "^5.90.21",
-    "@tanstack/react-table": "^8.21.3",
-    "axios": "^1.13.6",
-    "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^6.22.3",
+    "axios": "^1.7.2",
+    "zustand": "^5.0.0",
+    "@tanstack/react-query": "^5.40.0",
     "lucide-react": "^0.563.0",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "react-hook-form": "^7.71.2",
-    "react-markdown": "^10.1.0",
-    "react-router-dom": "^7.13.1",
-    "recharts": "^3.7.0",
-    "tailwind-merge": "^3.5.0",
-    "zod": "^4.3.6",
-    "zustand": "^5.0.11"
+    "recharts": "^2.12.7",
+    "react-markdown": "^9.0.1",
+    "remark-gfm": "^4.0.0",
+    "lightweight-charts": "^4.2.0"
   },
   "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "~5.8.2",
