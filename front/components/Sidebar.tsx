@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Briefcase, Bot,
-  Building2, BarChart3, ShieldCheck,
+  BarChart3, ShieldCheck, FileText,
   ChevronLeft, ChevronRight, LogOut,
 } from 'lucide-react';
 import { useAuthStore } from '../store/auth.store';
@@ -24,8 +24,8 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/clients', label: 'Клиенты', icon: Users },
   { to: '/portfolios', label: 'Портфели', icon: Briefcase },
   { to: '/instruments', label: 'Инструменты', icon: BarChart3 },
-  { to: '/issuers', label: 'Эмитенты', icon: Building2 },
-  { to: '/ai', label: 'AI Агент', icon: Bot },
+  { to: '/disclosure', label: 'Отчётность', icon: FileText },
+  { to: '/ai', label: 'ИИ Агент', icon: Bot },
   { to: '/admin', label: 'Администрирование', icon: ShieldCheck, adminOnly: true },
 ];
 
@@ -49,9 +49,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       }`}
     >
       {/* Logo */}
-      <div className="flex items-center gap-3 px-4 py-5 border-b border-white/20">
-        <div className="w-9 h-9 rounded-[12px] bg-[#007AFF] flex items-center justify-center flex-shrink-0">
-          <span className="text-white font-bold text-sm">RN</span>
+      <div className="flex items-center gap-3 px-4 py-4 border-b border-white/20">
+        <div className="w-12 h-12 rounded-[14px] overflow-hidden flex-shrink-0 bg-white flex items-center justify-center shadow-sm">
+          <img src="/logo.jpg" alt="RiskNova" className="w-10 h-10 object-contain" />
         </div>
         {isOpen && (
           <div className="overflow-hidden">

@@ -3,7 +3,7 @@ name = "risknova"
 version = "2.0.0"
 description = "RiskNova — Analytical Investment Platform"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = "==3.12.12"
 
 dependencies = [
     # Web framework
@@ -32,7 +32,7 @@ dependencies = [
     "cryptography>=43.0.0",
 
     # Broker SDK (TBank)
-    "t-tech-investments>=0.3.3",
+    "t-tech-investments>=0.3.5",
 
     # LangChain + LangGraph AI agent
     "langchain>=0.3.0",
@@ -48,14 +48,31 @@ dependencies = [
     # Date parsing
     "python-dateutil>=2.9.0",
 
+    # e-disclosure.ru crawler
+    "beautifulsoup4>=4.12.0",
+    "lxml>=5.0.0",
+    "pdfplumber>=0.11.0",
+    "pymupdf>=1.24.0",
+    "pytesseract>=0.3.10",
+    "pdf2image>=1.17.0",
+    "playwright>=1.44.0",
+    "py7zr>=0.22.0",
+
     # Numerics
     "numpy>=2.1.0",
+
+    # Report generation
+    "reportlab>=4.2.0",
+    "openpyxl>=3.1.0",
 
     # Env
     "python-dotenv>=1.0.0",
 ]
 
-[tool.uv]
-extra-index-url = [
-    "https://opensource.tbank.ru/api/v4/projects/238/packages/pypi/simple"
-]
+[[tool.uv.index]]
+name = "tbank"
+url = "https://opensource.tbank.ru/api/v4/projects/238/packages/pypi/simple"
+explicit = true
+
+[tool.uv.sources]
+t-tech-investments = { index = "tbank" }

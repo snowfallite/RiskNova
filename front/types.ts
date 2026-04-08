@@ -138,6 +138,47 @@ export interface RiskMetrics {
   calculated_at: string;
 }
 
+export interface ConcentrationItem {
+  ticker: string;
+  name: string;
+  weight: number;
+  warning: boolean;
+}
+
+export interface CorrelationMatrix {
+  tickers: string[];
+  matrix: number[][];
+}
+
+export interface FrontierPoint {
+  risk: number;
+  ret: number;
+  sharpe: number;
+}
+
+export interface FullRiskMetrics {
+  portfolio_id: number;
+  portfolio_beta: number | null;
+  var_95: number | null;
+  var_99: number | null;
+  var_parametric_95: number | null;
+  cvar_95: number | null;
+  sharpe_ratio: number | null;
+  sortino_ratio: number | null;
+  max_drawdown: number | null;
+  annual_return: number | null;
+  annual_volatility: number | null;
+  concentration: ConcentrationItem[];
+  correlation: CorrelationMatrix | null;
+  frontier_points: FrontierPoint[];
+  current_point: FrontierPoint | null;
+  best_sharpe_point: FrontierPoint | null;
+  cached: boolean;
+  calculated_at: string;
+  data_days: number;
+  risk_free_rate: number;
+}
+
 // ==================== INSTRUMENTS ====================
 export interface InstrumentSearchResult {
   uid: string;
@@ -375,6 +416,70 @@ export interface DividendsResponse {
   uid: string;
   dividends: DividendItem[];
   cached: boolean;
+}
+
+// ==================== DISCLOSURE ====================
+export interface DisclosureCompany {
+  id: number;
+  inn: string;
+  name: string;
+  company_id: number | null;
+  crawled_at: string | null;
+  created_date: string;
+}
+
+export interface DisclosureDocument {
+  id: number;
+  inn: string;
+  doc_type: number;
+  year: number;
+  title: string;
+  url?: string | null;
+  crawled_at: string;
+  text_content?: string | null;
+}
+
+export interface DisclosureFinancial {
+  id: number;
+  inn: string;
+  year: number;
+  metric: string;
+  value: number | null;
+  source: string | null;
+}
+
+export interface CrawlRequest {
+  query: string;
+  doc_types?: number[];
+  years?: number[] | null;
+}
+
+export interface CrawlResult {
+  company: string;
+  inn: string;
+  company_id: number;
+  documents_found: number;
+  metrics_extracted: number;
+  warning?: string | null;
+}
+
+export interface SearchCandidate {
+  company_id: number;
+  name: string;
+  inn: string;
+}
+
+export interface CrawlEvent {
+  type: 'status' | 'progress' | 'done' | 'error';
+  step?: string;
+  message: string;
+  current?: number;
+  total?: number;
+  company?: string;
+  inn?: string;
+  company_id?: number;
+  documents_found?: number;
+  warning?: string;
 }
 
 // ==================== COMMON ====================

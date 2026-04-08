@@ -9,6 +9,7 @@ import type {
 export type AiStreamEvent =
   | { type: 'tool_start'; tool: string; label: string }
   | { type: 'tool_end'; tool: string }
+  | { type: 'crawl_progress'; step: string; message: string; current?: number | null; total?: number | null }
   | { type: 'message'; id: number; content: string; created_date: string; tokens_used?: number | null }
   | { type: 'title_update'; title: string }
   | { type: 'error'; message: string }
@@ -49,6 +50,7 @@ export class AiApi {
     sessionId: number,
     content: string,
     onEvent: (event: AiStreamEvent) => void,
+    signal?: AbortSignal,
   ): Promise<void> {
     const token = localStorage.getItem(TOKEN_KEY);
     const response = await fetch(`/api/v1/ai/sessions/${sessionId}/stream`, {
@@ -58,6 +60,7 @@ export class AiApi {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ content }),
+      signal,
     });
 
     if (!response.ok || !response.body) {
@@ -68,23 +71,28 @@ export class AiApi {
     const decoder = new TextDecoder();
     let buffer = '';
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      // SSE messages are separated by double newlines
-      const parts = buffer.split('\n\n');
-      buffer = parts.pop() ?? '';
-      for (const part of parts) {
-        const line = part.trim();
-        if (line.startsWith('data: ')) {
-          try {
-            onEvent(JSON.parse(line.slice(6)) as AiStreamEvent);
-          } catch {
-            // ignore malformed events
+    try {
+      while (true) {
+        if (signal?.aborted) break;
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        // SSE messages are separated by double newlines
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop() ?? '';
+        for (const part of parts) {
+          const line = part.trim();
+          if (line.startsWith('data: ')) {
+            try {
+              onEvent(JSON.parse(line.slice(6)) as AiStreamEvent);
+            } catch {
+              // ignore malformed events
+            }
           }
         }
       }
+    } finally {
+      reader.cancel().catch(() => {});
     }
   }
 

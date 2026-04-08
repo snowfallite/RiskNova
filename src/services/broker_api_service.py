@@ -148,6 +148,18 @@ class BrokerApiService:
                 nominal = 1000.0  # default for Russian bonds
             price_val = round(price_val / 100.0 * nominal, 2)
 
+        # Use the exchange quote timestamp when available (avoids server clock drift)
+        try:
+            pt = price_obj.time if price_obj else None
+            if pt is not None and hasattr(pt, "ToDatetime"):
+                quote_time = pt.ToDatetime(tzinfo=timezone.utc).isoformat()
+            elif isinstance(pt, datetime):
+                quote_time = (pt if pt.tzinfo else pt.replace(tzinfo=timezone.utc)).isoformat()
+            else:
+                quote_time = datetime.now(timezone.utc).isoformat()
+        except Exception:
+            quote_time = datetime.now(timezone.utc).isoformat()
+
         result = {
             "uid": uid,
             "figi": instr.figi,
@@ -155,7 +167,7 @@ class BrokerApiService:
             "currency": instr.currency,
             "change_percent": None,
             "cached": False,
-            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": quote_time,
         }
 
         if self._cache and price_val is not None:

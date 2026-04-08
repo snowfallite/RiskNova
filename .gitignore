@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.egg-info/
+dist/
+build/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+front/node_modules/
+front/dist/
+
+# Docker volumes / runtime data
+postgres_data/
+redis_data/
+
+# IDE & OS
+.idea/
+.vscode/
+*.DS_Store
+Thumbs.db
+~$*
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Temp / scratch files
+*.tmp
+*.log
+report_example.txt
+risk.txt
+stakeholders.txt
+user_history.txt

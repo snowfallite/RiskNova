@@ -12,6 +12,7 @@ from src.repositories.user import UserRepository
 from src.services.cache_service import CacheService
 from src.services.broker_api_service import BrokerApiService
 from src.services.analytics_service import AnalyticsService
+from src.services.risk_service import RiskService
 from src.services.ai_service import AiService
 from src.core.config import settings
 
@@ -73,6 +74,14 @@ async def get_analytics_service(
     cache: CacheService = Depends(get_cache),
 ) -> AnalyticsService:
     return AnalyticsService(session=db, broker=broker, cache=cache)
+
+
+async def get_risk_service(
+    broker: BrokerApiService = Depends(get_broker),
+    analytics: AnalyticsService = Depends(get_analytics_service),
+    cache: CacheService = Depends(get_cache),
+) -> RiskService:
+    return RiskService(broker=broker, analytics=analytics, cache=cache)
 
 
 async def get_ai_service(

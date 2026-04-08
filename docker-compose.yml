@@ -37,8 +37,8 @@ services:
   # ── Frontend ────────────────────────────────────────────────────────────────
   frontend:
     build:
-      context: ./front
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: front/Dockerfile
     container_name: risknova_frontend
     ports:
       - "3000:80"

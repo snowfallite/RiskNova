@@ -33,6 +33,104 @@ def _label_type(raw: str) -> str:
     return "Прочие"
 
 
+# Fallback sector mapping for well-known Russian tickers when broker returns empty sector
+_TICKER_SECTOR: dict[str, str] = {
+    # Нефть и газ
+    "LKOH": "Нефть и газ", "GAZP": "Нефть и газ", "NVTK": "Нефть и газ",
+    "ROSN": "Нефть и газ", "SNGS": "Нефть и газ", "SNGSP": "Нефть и газ",
+    "TATN": "Нефть и газ", "TATNP": "Нефть и газ", "BANE": "Нефть и газ",
+    "BANEP": "Нефть и газ",
+    # Финансы
+    "SBER": "Финансы", "SBERP": "Финансы", "VTBR": "Финансы",
+    "SFIN": "Финансы", "MOEX": "Финансы", "TCSG": "Финансы",
+    "BSPB": "Финансы", "BSPBP": "Финансы", "AFKS": "Финансы",
+    # Металлы и добыча
+    "NLMK": "Металлы и добыча", "CHMF": "Металлы и добыча", "MAGN": "Металлы и добыча",
+    "GMKN": "Металлы и добыча", "PLZL": "Металлы и добыча", "POLY": "Металлы и добыча",
+    "ALRS": "Металлы и добыча", "RUAL": "Металлы и добыча", "MTLR": "Металлы и добыча",
+    "MTLRP": "Металлы и добыча",
+    # Технологии
+    "YNDX": "Технологии", "VKCO": "Технологии", "OZON": "Технологии",
+    "POSI": "Технологии", "ASTR": "Технологии", "DIAS": "Технологии",
+    # Телекоммуникации
+    "MTSS": "Телекоммуникации", "RTKM": "Телекоммуникации", "RTKMP": "Телекоммуникации",
+    # Потребительский
+    "MGNT": "Потребительский", "FIVE": "Потребительский", "LENT": "Потребительский",
+    "FIXP": "Потребительский",
+    # Транспорт
+    "AFLT": "Транспорт", "FLOT": "Транспорт", "GLTR": "Транспорт",
+    # Электроэнергетика
+    "IRAO": "Электроэнергетика", "FEES": "Электроэнергетика", "HYDR": "Электроэнергетика",
+    "MSNG": "Электроэнергетика", "UPRO": "Электроэнергетика",
+    # Недвижимость
+    "PIKK": "Недвижимость", "SMLT": "Недвижимость", "LSRG": "Недвижимость",
+    # Химия
+    "PHOR": "Химия", "KAZT": "Химия",
+    # Ритейл/Здравоохранение
+    "MDMG": "Здравоохранение", "GEMC": "Здравоохранение",
+}
+
+
+def _label_sector(raw: str, ticker: str = "") -> str:
+    """Normalize Tinkoff sector string to Russian label.
+
+    T-Invest returns sector either as lowercase snake_case keys or
+    as Russian text already — we handle both.
+    Falls back to ticker-based mapping if broker returns no sector.
+    """
+    if not raw:
+        # Try ticker-based fallback
+        if ticker and ticker.upper() in _TICKER_SECTOR:
+            return _TICKER_SECTOR[ticker.upper()]
+        return "Прочие"
+    # Already in Russian — return as-is (check for Cyrillic)
+    if any("\u0400" <= c <= "\u04FF" for c in raw):
+        return raw
+    u = raw.lower().replace("-", "_").replace(" ", "_")
+    _MAP = {
+        "oil_gas":          "Нефть и газ",
+        "energy":           "Нефть и газ",
+        "financials":       "Финансы",
+        "financial":        "Финансы",
+        "banks":            "Финансы",
+        "it":               "Технологии",
+        "information_technology": "Технологии",
+        "telecom":          "Телекоммуникации",
+        "telecommunication":"Телекоммуникации",
+        "metals_mining":    "Металлы и добыча",
+        "metals":           "Металлы и добыча",
+        "mining":           "Металлы и добыча",
+        "consumer":         "Потребительский",
+        "consumer_staples": "Потребительский",
+        "consumer_discretionary": "Потребительский",
+        "retail":           "Потребительский",
+        "real_estate":      "Недвижимость",
+        "industrials":      "Промышленность",
+        "materials":        "Материалы",
+        "utilities":        "Коммунальные услуги",
+        "health_care":      "Здравоохранение",
+        "healthcare":       "Здравоохранение",
+        "pharma":           "Здравоохранение",
+        "transportation":   "Транспорт",
+        "agriculture":      "Сельское хозяйство",
+        "chemicals":        "Химия",
+        "food":             "Потребительский",
+        "media":            "Медиа",
+        "government":       "Государственные",
+        "municipal":        "Муниципальные",
+        "other":            "Прочие",
+    }
+    # Try exact match first
+    if u in _MAP:
+        return _MAP[u]
+    # Try partial match
+    for key, label in _MAP.items():
+        if key in u:
+            return label
+    # Return cleaned-up raw value rather than "Прочие"
+    return raw.replace("_", " ").title() if raw else "Прочие"
+
+
 class AnalyticsService:
     def __init__(
         self,
@@ -92,12 +190,27 @@ class AnalyticsService:
         instr_meta: dict[str, dict] = {}
         for pos in positions:
             db_instr = await self._instrument_repo.get_by_uid(pos.instrument_uid)
+            # If instrument is in DB but sector is missing, refresh from broker
+            if db_instr and not db_instr.sector:
+                try:
+                    info = await self._broker.get_instrument_info(pos.instrument_uid)
+                    fresh_sector = info.get("sector") or ""
+                    if fresh_sector:
+                        await self._instrument_repo.upsert({
+                            "uid": pos.instrument_uid,
+                            "sector": fresh_sector,
+                        })
+                        db_instr.sector = fresh_sector
+                except Exception:
+                    pass
+
             if db_instr:
+                ticker = db_instr.ticker or ""
                 instr_meta[pos.instrument_uid] = {
-                    "ticker": db_instr.ticker or "",
+                    "ticker": ticker,
                     "name": db_instr.name or "",
                     "instrument_type": _label_type(db_instr.instrument_type or ""),
-                    "sector": db_instr.sector or "Прочие",
+                    "sector": _label_sector(db_instr.sector or "", ticker),
                 }
             else:
                 # Fetch from broker API and save to DB so future calls are faster
@@ -114,18 +227,19 @@ class AnalyticsService:
                         "lot_size": info.get("lot"),
                         "sector": info.get("sector"),
                     })
+                    ticker = info.get("ticker") or pos.instrument_uid[:8]
                     instr_meta[pos.instrument_uid] = {
-                        "ticker": info.get("ticker") or pos.instrument_uid[:8],
+                        "ticker": ticker,
                         "name": info.get("name") or pos.instrument_uid,
                         "instrument_type": _label_type(str(info.get("instrument_type", ""))),
-                        "sector": info.get("sector") or "Прочие",
+                        "sector": _label_sector(info.get("sector") or "", ticker),
                     }
                 except Exception:
                     instr_meta[pos.instrument_uid] = {
                         "ticker": pos.instrument_uid[:8],
                         "name": pos.instrument_uid,
                         "instrument_type": "Прочие",
-                        "sector": "Прочие",
+                        "sector": _label_sector(""),
                     }
 
         # Calculate metrics

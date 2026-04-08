@@ -13,9 +13,10 @@ from src.schemas.portfolio import (
     PositionCreate, PositionUpdate, PositionResponse,
 )
 from src.schemas.common import PaginatedResponse
-from src.schemas.analytics import PortfolioAnalytics, RiskMetrics
-from src.api.deps import get_current_user, get_analytics_service, get_cache
+from src.schemas.analytics import PortfolioAnalytics, RiskMetrics, FullRiskMetrics
+from src.api.deps import get_current_user, require_admin, get_analytics_service, get_risk_service, get_cache
 from src.services.analytics_service import AnalyticsService
+from src.services.risk_service import RiskService
 from src.services.cache_service import CacheService
 
 router = APIRouter(prefix="/portfolios", tags=["Portfolios"])
@@ -83,13 +84,13 @@ async def update_portfolio(
     portfolio_id: int,
     data: PortfolioUpdate,
     db: AsyncSession = Depends(get_db),
-    _: Employee = Depends(get_current_user),
+    _: Employee = Depends(require_admin),
 ):
     repo = PortfolioRepository(db)
     p = await repo.get_by_id(portfolio_id)
     if not p:
         raise NotFoundException(detail=f"Portfolio {portfolio_id} not found")
-    await repo.update(p, data.model_dump(exclude_none=True))
+    await repo.update(p, data.model_dump(exclude_unset=True))
     return PortfolioResponse.model_validate(p)
 
 
@@ -97,7 +98,7 @@ async def update_portfolio(
 async def delete_portfolio(
     portfolio_id: int,
     db: AsyncSession = Depends(get_db),
-    _: Employee = Depends(get_current_user),
+    _: Employee = Depends(require_admin),
     cache: CacheService = Depends(get_cache),
 ):
     repo = PortfolioRepository(db)
@@ -207,3 +208,13 @@ async def get_risk_metrics(
     _: Employee = Depends(get_current_user),
 ):
     return await analytics.get_risk_metrics(portfolio_id, force_refresh=force_refresh)
+
+
+@router.get("/{portfolio_id}/risk-full", response_model=FullRiskMetrics)
+async def get_full_risk_metrics(
+    portfolio_id: int,
+    force_refresh: bool = Query(default=False),
+    risk: RiskService = Depends(get_risk_service),
+    _: Employee = Depends(get_current_user),
+):
+    return await risk.get_full_risk_metrics(portfolio_id, force_refresh=force_refresh)

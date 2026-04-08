@@ -1,4 +1,4 @@
-from sqlalchemy import String, DateTime, Integer, Float, ForeignKey, Text
+from sqlalchemy import String, DateTime, Integer, Float, ForeignKey, Unicode, UnicodeText
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, timezone
 from src.core.database import Base
@@ -11,12 +11,12 @@ class Portfolio(Base):
     client_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("clients.id"), nullable=False, index=True
     )
-    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    name: Mapped[str] = mapped_column(Unicode(255), nullable=False)
     risk_profile: Mapped[str] = mapped_column(
         String(50), nullable=False, default="moderate"
     )  # conservative, moderate, aggressive
     currency: Mapped[str] = mapped_column(String(10), nullable=False, default="RUB")
-    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    description: Mapped[str | None] = mapped_column(UnicodeText, nullable=True)
     created_date: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
     )

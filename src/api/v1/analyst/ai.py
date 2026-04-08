@@ -86,6 +86,12 @@ async def delete_session(
         raise NotFoundException(detail=f"Session {session_id} not found")
     if session.employee_id != current_user.id:
         raise ForbiddenException()
+    # MSSQL: explicitly delete child messages first (lazy="noload" prevents cascade)
+    msg_repo = AiMessageRepository(db)
+    messages = await msg_repo.get_by_session(session_id)
+    for msg in messages:
+        await db.delete(msg)
+    await db.flush()
     await repo.delete(session)
 
 

@@ -65,6 +65,18 @@ export const instrumentTypeLabel = (type: string): string => {
   return map[type] ?? type;
 };
 
+/**
+ * Format a Date as "DD.MM, HH:MM" using local browser time.
+ * Avoids timezone-conversion bugs from toLocaleString with timeZone option.
+ */
+export const fmtTs = (d: Date): string => {
+  const day   = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const hh    = String(d.getHours()).padStart(2, '0');
+  const mm    = String(d.getMinutes()).padStart(2, '0');
+  return `${day}.${month}, ${hh}:${mm}`;
+};
+
 /** Truncate text */
 export const truncate = (text: string, maxLen = 40): string =>
   text.length > maxLen ? `${text.slice(0, maxLen)}…` : text;

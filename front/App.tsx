@@ -11,8 +11,8 @@ import { ClientsPage } from './pages/Clients';
 import { PortfoliosPage } from './pages/Portfolios';
 import { PortfolioDetailPage } from './pages/PortfolioDetail';
 import { InstrumentsPage } from './pages/Instruments';
-import { IssuersPage } from './pages/Issuers';
 import { AIAgentPage } from './pages/AIAgent';
+import { DisclosurePage } from './pages/Disclosure';
 import { AdminPage } from './pages/Admin';
 
 import { useAuthStore } from './store/auth.store';
@@ -101,21 +101,21 @@ const App: React.FC = () => {
         }
       />
       <Route
-        path="/issuers"
-        element={
-          <ProtectedRoute>
-            <AppShell>
-              <IssuersPage />
-            </AppShell>
-          </ProtectedRoute>
-        }
-      />
-      <Route
         path="/ai"
         element={
           <ProtectedRoute>
             <AppShell>
               <AIAgentPage />
+            </AppShell>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/disclosure"
+        element={
+          <ProtectedRoute>
+            <AppShell>
+              <DisclosurePage />
             </AppShell>
           </ProtectedRoute>
         }

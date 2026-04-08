@@ -3,6 +3,7 @@ AiService — LangChain + LangGraph stateful AI agent with 6 tools.
 """
 import json
 import operator
+import re
 from datetime import datetime, timezone
 from typing import Annotated, Optional, Sequence, Any, AsyncGenerator
 
@@ -14,6 +15,7 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
 )
+from langchain_core.callbacks.manager import adispatch_custom_event
 from langgraph.graph import StateGraph, END
 from langgraph.prebuilt import ToolNode
 from typing_extensions import TypedDict
@@ -46,6 +48,8 @@ DEFAULT_SYSTEM_PROMPT = """Ты — экспертный аналитик рос
 | `get_instrument_fundamentals(uid)` | Мультипликаторы, дивиденды, бета |
 | `search_web(query)` | Новости, события, купоны, аналитика |
 | `calculate_metrics(...)` | Sharpe, Sortino, Max Drawdown |
+| `get_company_financials(name_or_inn, years?)` | **ВСЕГДА ПЕРВЫЙ ШАГ** для любого запроса про финансы; если данных нет — загружает сам |
+| `crawl_company_financials(company_name, years?)` | Только если пользователь явно просит «загрузить/обновить» И данных нет в базе |
 
 ## Жёсткие правила
 
@@ -67,6 +71,28 @@ DEFAULT_SYSTEM_PROMPT = """Ты — экспертный аналитик рос
 3. `search_web("тикер компания новости апрель 2025 2026")` — свежие события
 4. Если вопрос про дивиденды/купоны: `search_web("тикер дивиденд купон выплата дата размер")`
 5. Собрать всё → написать конкретный ответ
+
+## Алгоритм анализа финансовой отчётности
+
+⚠️ **ГЛАВНОЕ ПРАВИЛО — ЧИТАТЬ ПЕРЕД КАЖДЫМ ВЫЗОВОМ:**
+Любой запрос про отчётность/финансы компании начинается с `get_company_financials`.
+`crawl_company_financials` вызывается ТОЛЬКО если пользователь явно и прямо попросил «загрузить», «скачать», «обновить» отчётность И `get_company_financials` вернул `found=false`.
+
+1. `get_company_financials(название)` — **ОБЯЗАТЕЛЬНЫЙ первый шаг, без исключений**.
+   - Если `found=true` и `financials` не пустой → **СТОП. Используй эти данные. НИКАКИХ дополнительных вызовов crawl_company_financials.**
+   - Если `found=false` → инструмент автоматически загрузит данные сам.
+2. `crawl_company_financials` — вызывать ТОЛЬКО если пользователь буквально написал «загрузи», «скачай», «обнови» и данных в базе нет.
+3. Проанализировать динамику: темпы роста выручки, рентабельность, долговая нагрузка.
+4. `search_web("компания финансовые результаты 2024 2025 прогноз")` — контекст.
+
+**АБСОЛЮТНЫЙ ЗАПРЕТ:** Если `get_company_financials` вернул `found=true` с данными — `crawl_company_financials` НЕ ВЫЗЫВАЕТСЯ НИ ПРИ КАКИХ УСЛОВИЯХ. Данные уже есть.
+
+**Параметр years для crawl_company_financials:**
+- `"last"` — только последний завершённый год (по умолчанию)
+- `"all"` — все доступные годы
+- `"2023"` — конкретный год
+- `"2022,2023,2024"` — несколько лет через запятую
+- `"2020-2024"` — диапазон лет
 
 ## Алгоритм анализа портфеля
 
@@ -113,6 +139,21 @@ TOOL_LABELS: dict[str, str] = {
     "get_portfolio_analytics": "Анализирую портфель...",
     "calculate_metrics": "Вычисляю метрики...",
     "list_client_portfolios": "Ищу портфели клиента...",
+    "get_company_financials": "Проверяю базу отчётности...",
+    "crawl_company_financials": "Загружаю отчётность с e-disclosure.ru...",
+}
+
+# Step-level labels streamed during crawl progress events
+CRAWL_STEP_LABELS: dict[str, str] = {
+    "searching": "🔍 Ищу компанию на e-disclosure.ru...",
+    "found": "✅ Компания найдена",
+    "listing": "📋 Получаю список документов...",
+    "listed": "📄 Список документов получен",
+    "downloading": "⬇️ Скачиваю документ",
+    "extracting": "📝 Извлекаю текст из PDF",
+    "saving": "💾 Сохраняю в базу данных",
+    "done": "✅ Загрузка завершена",
+    "error": "❌ Ошибка при загрузке",
 }
 
 
@@ -319,6 +360,302 @@ class AiService:
             except Exception as e:
                 return json.dumps({"error": str(e)})
 
+        def _parse_years(years_str: Optional[str]) -> Optional[list[int]]:
+            """Parse flexible year specification into list[int] or None (= all years).
+
+            Accepted formats:
+                None / "all" / "все"        → None  (all years)
+                "last" / "прошлый"          → [current_year - 1]
+                "2023"                      → [2023]
+                "2022,2023,2024"            → [2022, 2023, 2024]
+                "2021-2024"                 → [2021, 2022, 2023, 2024]
+            """
+            if not years_str:
+                return None
+            s = years_str.strip().lower()
+            if s in ("all", "все", ""):
+                return None
+            cur = datetime.now(timezone.utc).year
+            if s in ("last", "last_year", "прошлый", "прошлый год"):
+                return [cur - 1]
+            # Range  2021-2024
+            m = re.match(r"^(\d{4})\s*[-–]\s*(\d{4})$", s)
+            if m:
+                a, b = int(m.group(1)), int(m.group(2))
+                return list(range(min(a, b), max(a, b) + 1))
+            # Comma-separated
+            if "," in s:
+                return [int(y.strip()) for y in s.split(",")
+                        if re.match(r"^\d{4}$", y.strip())]
+            # Single year
+            if re.match(r"^\d{4}$", s):
+                return [int(s)]
+            return None  # fallback: all
+
+        def _build_financials_pivot(financials: list, years_filter: Optional[list[int]]) -> dict:
+            """Build {metric_label: {year: {value, source}}} pivot, optionally filtered."""
+            metric_labels = {
+                "revenue": "Выручка (тыс. руб.)",
+                "gross_profit": "Валовая прибыль",
+                "operating_profit": "Операционная прибыль",
+                "net_profit": "Чистая прибыль",
+                "ebitda": "EBITDA",
+                "total_assets": "Активы итого",
+                "equity": "Собственный капитал",
+                "long_term_debt": "Долгосрочный долг",
+                "short_term_debt": "Краткосрочный долг",
+                "operating_cash_flow": "Опер. денежный поток",
+                "net_debt": "Чистый долг",
+                "dividend_per_share": "Дивиденд на акцию",
+            }
+            pivot: dict[str, dict] = {}
+            for f in financials:
+                if years_filter and f.year not in years_filter:
+                    continue
+                label = metric_labels.get(f.metric, f.metric)
+                pivot.setdefault(label, {})[f.year] = {
+                    "value": f.value,
+                    "source": f.source,
+                }
+            return pivot
+
+        async def _tool_get_company_financials(
+            company_name_or_inn: str,
+            years: Optional[str] = None,
+        ) -> str:
+            """
+            Read saved financial reports (РСБУ/МСФО) from the local database.
+            If no data found, automatically crawls the last completed year.
+            Optional years filter: "2023", "2022,2023", "2021-2024", "all".
+            """
+            from src.services.disclosure_crawler_service import DisclosureCrawlerService
+            from sqlalchemy import select, func
+            from src.models.disclosure import DisclosureCompany
+            try:
+                svc = DisclosureCrawlerService(db)
+                q = company_name_or_inn.strip()
+
+                # Locate company in DB (INN or partial name)
+                company = None
+                if re.match(r"^\d{10,12}$", q):
+                    company = await svc.get_company_by_inn(q)
+                if not company:
+                    res = await db.execute(
+                        select(DisclosureCompany).where(
+                            func.lower(DisclosureCompany.name).contains(q.lower())
+                        ).limit(1)
+                    )
+                    company = res.scalar_one_or_none()
+
+                years_filter = _parse_years(years)
+                last_year = datetime.now(timezone.utc).year - 1
+
+                # ── Check if financials already exist ──────────────��──────────
+                existing_financials = await svc.get_financials(company.inn) if company else []
+                data_exists = bool(existing_financials)
+
+                # ── Auto-crawl ONLY when truly no data in DB ──────────────────
+                if not company or not data_exists:
+                    auto_years = years_filter or [last_year]
+                    await adispatch_custom_event(
+                        "crawl_progress",
+                        {
+                            "step": "auto_start",
+                            "message": (
+                                f"📥 Данных по «{q}» нет в базе — "
+                                f"запускаю загрузку отчётности за {', '.join(map(str, auto_years))}..."
+                            ),
+                        },
+                    )
+                    async for event in svc.crawl_company_stream(
+                        query=q,
+                        doc_types=[3, 4],
+                        years=auto_years,
+                    ):
+                        step = event.get("step", "")
+                        label = CRAWL_STEP_LABELS.get(step, "")
+                        msg = event.get("message", "")
+                        current = event.get("current")
+                        total = event.get("total")
+                        # Build human-readable progress string
+                        if current and total:
+                            display = f"{label} ({current}/{total}): {msg}" if label else msg
+                        else:
+                            display = f"{label}: {msg}" if label else msg
+                        await adispatch_custom_event(
+                            "crawl_progress",
+                            {
+                                "step": step,
+                                "message": display,
+                                "current": current,
+                                "total": total,
+                            },
+                        )
+                        if event.get("type") == "done":
+                            company_inn = event.get("inn")
+                            company_name_found = event.get("company", q)
+                            if company_inn:
+                                company = await svc.get_company_by_inn(company_inn)
+
+                # ── Return financials ─────────────────────────────────────────
+                if not company:
+                    return json.dumps({
+                        "found": False,
+                        "message": f"Компания «{q}» не найдена на e-disclosure.ru.",
+                    }, ensure_ascii=False)
+
+                # Re-read only if we just crawled; otherwise use already-fetched list
+                financials = existing_financials if data_exists else await svc.get_financials(company.inn)
+                pivot = _build_financials_pivot(financials, years_filter)
+
+                if not pivot:
+                    return json.dumps({
+                        "found": True,
+                        "company": company.name,
+                        "inn": company.inn,
+                        "message": "Финансовые показатели не удалось извлечь из документов.",
+                    }, ensure_ascii=False)
+
+                return json.dumps({
+                    "found": True,
+                    "company": company.name,
+                    "inn": company.inn,
+                    "crawled_at": company.crawled_at.isoformat() if company.crawled_at else None,
+                    "years_shown": years_filter or "все",
+                    "financials": pivot,
+                }, ensure_ascii=False, default=str)
+
+            except Exception as e:
+                return json.dumps({"error": str(e)})
+
+        async def _tool_crawl_company_financials(
+            company_name: str,
+            years: Optional[str] = None,
+        ) -> str:
+            """
+            Crawl e-disclosure.ru for financial reports (РСБУ + МСФО).
+            Streams progress events to the chat. Takes 60-120 seconds.
+
+            years: "last" (default) | "all" | "2023" | "2022,2023" | "2021-2024"
+            """
+            from src.services.disclosure_crawler_service import DisclosureCrawlerService
+            from sqlalchemy import select, func
+            from src.models.disclosure import DisclosureCompany
+            try:
+                svc = DisclosureCrawlerService(db)
+                years_list = _parse_years(years) if years else [datetime.now(timezone.utc).year - 1]
+
+                # ── Hard safeguard: return DB data if it already exists ────────
+                q = company_name.strip()
+                company = None
+                if re.match(r"^\d{10,12}$", q):
+                    company = await svc.get_company_by_inn(q)
+                if not company:
+                    res = await db.execute(
+                        select(DisclosureCompany).where(
+                            func.lower(DisclosureCompany.name).contains(q.lower())
+                        ).limit(1)
+                    )
+                    company = res.scalar_one_or_none()
+
+                if company:
+                    existing = await svc.get_financials(company.inn)
+                    if existing:
+                        # Data exists in DB — ALWAYS return it, never re-crawl.
+                        # If the requested years are not among stored years, return all
+                        # stored data with a note about what's available.
+                        years_filter = _parse_years(years)
+                        pivot_filtered = _build_financials_pivot(existing, years_filter)
+                        available_years = sorted({f.year for f in existing})
+                        if pivot_filtered:
+                            return json.dumps({
+                                "found": True,
+                                "company": company.name,
+                                "inn": company.inn,
+                                "note": "Данные уже есть в базе — возврат без повторного краулинга",
+                                "crawled_at": company.crawled_at.isoformat() if company.crawled_at else None,
+                                "years_shown": years_filter or "все",
+                                "financials": pivot_filtered,
+                            }, ensure_ascii=False, default=str)
+                        else:
+                            # Requested years not in DB, but other years are — return all
+                            pivot_all = _build_financials_pivot(existing, None)
+                            return json.dumps({
+                                "found": True,
+                                "company": company.name,
+                                "inn": company.inn,
+                                "note": (
+                                    f"Запрошенные годы ({years_filter}) отсутствуют в базе. "
+                                    f"Доступны: {available_years}. Показаны все имеющиеся данные."
+                                ),
+                                "crawled_at": company.crawled_at.isoformat() if company.crawled_at else None,
+                                "available_years": available_years,
+                                "financials": pivot_all,
+                            }, ensure_ascii=False, default=str)
+                # ─────────────────────────────────────────────────────────────
+
+                years_label = (
+                    "все доступные годы" if years_list is None
+                    else ", ".join(map(str, years_list))
+                )
+                await adispatch_custom_event(
+                    "crawl_progress",
+                    {
+                        "step": "start",
+                        "message": f"🚀 Начинаю загрузку отчётности «{company_name}» за {years_label}...",
+                    },
+                )
+
+                done_event: Optional[dict] = None
+                async for event in svc.crawl_company_stream(
+                    query=company_name,
+                    doc_types=[3, 4],
+                    years=years_list,
+                ):
+                    step = event.get("step", "")
+                    label = CRAWL_STEP_LABELS.get(step, "")
+                    msg = event.get("message", "")
+                    current = event.get("current")
+                    total = event.get("total")
+                    if current and total:
+                        display = f"{label} ({current}/{total}): {msg}" if label else msg
+                    else:
+                        display = f"{label}: {msg}" if label else msg
+                    await adispatch_custom_event(
+                        "crawl_progress",
+                        {
+                            "step": step,
+                            "message": display,
+                            "current": current,
+                            "total": total,
+                        },
+                    )
+                    if event.get("type") == "done":
+                        done_event = event
+
+                if not done_event:
+                    return json.dumps({"error": "Краулер завершился без результата"}, ensure_ascii=False)
+
+                inn = done_event.get("inn", "")
+                if inn:
+                    financials = await svc.get_financials(inn)
+                    pivot: dict[str, dict] = {}
+                    years_filter = _parse_years(years) if years else years_list
+                    pivot = _build_financials_pivot(financials, years_filter)
+                else:
+                    pivot = {}
+
+                return json.dumps({
+                    "company": done_event.get("company"),
+                    "inn": inn,
+                    "documents_processed": done_event.get("documents_found", 0),
+                    "years_loaded": years_label,
+                    "financials_saved": pivot,
+                }, ensure_ascii=False, default=str)
+
+            except Exception as e:
+                return json.dumps({"error": str(e)})
+
         return [
             StructuredTool.from_function(
                 name="get_instrument_fundamentals",
@@ -396,6 +733,35 @@ class AiService:
                 ),
                 func=_tool_list_client_portfolios,
                 coroutine=_tool_list_client_portfolios,
+            ),
+            StructuredTool.from_function(
+                name="get_company_financials",
+                description=(
+                    "Получить финансовые показатели компании (РСБУ/МСФО) из базы данных. "
+                    "Если данных нет — АВТОМАТИЧЕСКИ загружает отчётность за последний год и стримит прогресс. "
+                    "Возвращает многолетнюю таблицу: выручка, прибыль, активы, долг, EBITDA и др. "
+                    "ВСЕГДА вызывай этот инструмент первым при любом запросе об отчётности компании. "
+                    "Параметры: "
+                    "company_name_or_inn (str) — название или ИНН; "
+                    "years (str, необязательно) — фильтр: 'all', '2023', '2022,2023', '2021-2024', 'last'"
+                ),
+                func=_tool_get_company_financials,
+                coroutine=_tool_get_company_financials,
+            ),
+            StructuredTool.from_function(
+                name="crawl_company_financials",
+                description=(
+                    "Загрузить финансовую отчётность с e-disclosure.ru (РСБУ + МСФО) за выбранные годы. "
+                    "Поиск на портале → скачивание ZIP/7Z → парсинг PDF → извлечение → сохранение в базу. "
+                    "Прогресс стримится в чат. Занимает 60-120 секунд. "
+                    "НЕ ВЫЗЫВАЙ если get_company_financials уже вернул данные (found=true, financials не пустой). "
+                    "Используй ТОЛЬКО если: пользователь явно просит обновить данные, или нужны годы которых нет в базе. "
+                    "Параметры: "
+                    "company_name (str) — название компании; "
+                    "years (str, необязательно) — 'last' (по умолч.), 'all', '2023', '2022,2023', '2021-2024'"
+                ),
+                func=_tool_crawl_company_financials,
+                coroutine=_tool_crawl_company_financials,
             ),
         ]
 
@@ -615,6 +981,10 @@ class AiService:
                 elif etype == "on_tool_end" and name in TOOL_LABELS:
                     active_tools.discard(name)
                     yield _sse({"type": "tool_end", "tool": name})
+
+                elif etype == "on_custom_event" and name == "crawl_progress":
+                    # Progress events emitted by crawl tools via adispatch_custom_event
+                    yield _sse({"type": "crawl_progress", **data})
 
                 elif etype == "on_chat_model_end":
                     output = data.get("output")

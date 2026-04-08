@@ -63,7 +63,7 @@ export const PortfoliosPage: React.FC = () => {
     queryKey: ['clients', 'all'],
     queryFn: () => clientsApi.list(1, 100),
     staleTime: 60_000,
-    enabled: isAdmin,
+    enabled: !clientId,
   });
 
   // Client name lookup
@@ -182,12 +182,14 @@ export const PortfoliosPage: React.FC = () => {
                 <div className="w-10 h-10 rounded-[12px] bg-[#007AFF]/10 flex items-center justify-center">
                   <Briefcase size={20} className="text-[#007AFF]" />
                 </div>
-                <button
-                  onClick={(e) => { e.stopPropagation(); setDeletePortfolio(p); }}
-                  className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-[#FF3B30]/10 text-[#FF3B30] transition-all"
-                >
-                  <Trash2 size={14} />
-                </button>
+                {isAdmin && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setDeletePortfolio(p); }}
+                    className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-[#FF3B30]/10 text-[#FF3B30] transition-all"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
               </div>
               <h3 className="text-base font-semibold text-[#1A1A1A] mb-1 truncate">{p.name}</h3>
               {clientsMap[p.client_id] && (

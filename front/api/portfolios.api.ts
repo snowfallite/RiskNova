@@ -2,7 +2,7 @@ import { apiClient } from './client';
 import type {
   Portfolio, PortfolioCreate, PortfolioUpdate,
   Position, PositionCreate, PositionUpdate,
-  PortfolioAnalytics, RiskMetrics,
+  PortfolioAnalytics, RiskMetrics, FullRiskMetrics,
   PaginatedResponse,
 } from '../types';
 
@@ -55,6 +55,12 @@ export class PortfoliosApi {
 
   async getRisk(portfolioId: number): Promise<RiskMetrics> {
     return apiClient.get<RiskMetrics>(`/portfolios/${portfolioId}/risk`);
+  }
+
+  async getFullRisk(portfolioId: number, forceRefresh = false): Promise<FullRiskMetrics> {
+    return apiClient.get<FullRiskMetrics>(`/portfolios/${portfolioId}/risk-full`, {
+      params: forceRefresh ? { force_refresh: true } : undefined,
+    });
   }
 }
 

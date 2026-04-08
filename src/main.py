@@ -72,10 +72,14 @@ from src.api.v1.admin.users import router as admin_users_router
 from src.api.v1.admin.clients import router as admin_clients_router
 from src.api.v1.admin.ai_config import router as admin_ai_router
 from src.api.v1.admin.settings import router as admin_settings_router
+from src.api.v1.analyst.clients import router as clients_router
 from src.api.v1.analyst.portfolios import router as portfolios_router
 from src.api.v1.analyst.instruments import router as instruments_v1_router
 from src.api.v1.analyst.issuers import router as issuers_router
 from src.api.v1.analyst.ai import router as ai_router
+from src.api.v1.analyst.disclosure import router as disclosure_router
+from src.api.v1.analyst.dashboard import router as dashboard_router
+from src.api.v1.analyst.reports import router as reports_router
 
 API_PREFIX = "/api/v1"
 
@@ -84,10 +88,14 @@ app.include_router(admin_users_router, prefix=API_PREFIX)
 app.include_router(admin_clients_router, prefix=API_PREFIX)
 app.include_router(admin_ai_router, prefix=API_PREFIX)
 app.include_router(admin_settings_router, prefix=API_PREFIX)
+app.include_router(clients_router, prefix=API_PREFIX)
 app.include_router(portfolios_router, prefix=API_PREFIX)
 app.include_router(instruments_v1_router, prefix=API_PREFIX)
 app.include_router(issuers_router, prefix=API_PREFIX)
 app.include_router(ai_router, prefix=API_PREFIX)
+app.include_router(disclosure_router, prefix=API_PREFIX)
+app.include_router(dashboard_router, prefix=API_PREFIX)
+app.include_router(reports_router, prefix=API_PREFIX)
 
 # --- Legacy routes ---
 from src.api.charts import charts_router

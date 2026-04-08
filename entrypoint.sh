@@ -26,8 +26,26 @@ echo "[2/3] Ensuring database '${DB_NAME}' exists..."
     -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = '${DB_NAME}') CREATE DATABASE [${DB_NAME}];"
 echo "  Database ready."
 
-# --- 3. Run seed (creates tables + default data) ---
-echo "[3/3] Running seed script..."
+# --- 3. Migrate VARCHAR -> NVARCHAR for Cyrillic support ---
+echo "[3/4] Migrating columns to Unicode (NVARCHAR)..."
+/opt/mssql-tools18/bin/sqlcmd \
+    -S "${DB_HOST},${DB_PORT}" \
+    -U "${DB_USER}" \
+    -P "${DB_PASSWORD}" \
+    -d "${DB_NAME}" \
+    -C -b \
+    -Q "
+IF EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='portfolios' AND COLUMN_NAME='name' AND DATA_TYPE='varchar')
+    ALTER TABLE portfolios ALTER COLUMN name NVARCHAR(255) NOT NULL;
+IF EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='portfolios' AND COLUMN_NAME='description' AND DATA_TYPE IN ('text','varchar'))
+    ALTER TABLE portfolios ALTER COLUMN description NVARCHAR(MAX) NULL;
+IF EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='client_reports' AND COLUMN_NAME='title' AND DATA_TYPE='varchar')
+    ALTER TABLE client_reports ALTER COLUMN title NVARCHAR(255) NOT NULL;
+"
+echo "  Migration complete."
+
+# --- 4. Run seed (creates tables + default data) ---
+echo "[4/4] Running seed script..."
 uv run python scripts/seed.py
 echo "  Seed complete."
 

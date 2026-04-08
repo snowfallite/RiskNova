@@ -310,12 +310,12 @@ const BondDetails: React.FC<{ uid: string }> = ({ uid }) => {
           <FRow label="Дата погашения" value={formatDate(data.maturity_date)} />
         )}
         {data.current_yield != null && (
-          <FRow label="Тек. доходность" value={
+          <FRow label="Текушая доходность" value={
             <span className="font-semibold text-[#34C759]">{data.current_yield.toFixed(2)}%</span>
           } />
         )}
         {data.simple_ytm != null && (
-          <FRow label="Дох. к погашению" value={
+          <FRow label="Доходность к погашению" value={
             <span className="font-semibold text-[#34C759]">{data.simple_ytm.toFixed(2)}%</span>
           } />
         )}
@@ -343,7 +343,7 @@ const BondDetails: React.FC<{ uid: string }> = ({ uid }) => {
           <div className="bg-white/40 rounded-[14px] overflow-hidden">
             <div className="max-h-56 overflow-y-auto">
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-[#eef4ff]">
+                <thead className="sticky top-0 z-10 bg-[#eef4ff]">
                   <tr>
                     <th className="px-3 py-2 text-left font-semibold text-[#666]">№</th>
                     <th className="px-3 py-2 text-left font-semibold text-[#666]">Дата</th>
@@ -366,7 +366,7 @@ const BondDetails: React.FC<{ uid: string }> = ({ uid }) => {
                         <td className="px-3 py-1.5 text-right font-medium select-text">{formatRub(c.pay_one_bond)}</td>
                         <td className="px-3 py-1.5 text-center">
                           {c.is_paid ? (
-                            <span className="text-[#34C759] text-sm">✓</span>
+                            <span className="text-[#34C759] text-sm">Выплачено</span>
                           ) : isNext ? (
                             <span className="inline-block px-1.5 py-0.5 bg-[#007AFF]/15 text-[#007AFF] rounded-[6px] font-semibold">
                               Следующий
@@ -414,8 +414,8 @@ const ShareDividends: React.FC<{ uid: string }> = ({ uid }) => {
                 <tr>
                   <th className="px-3 py-2 text-left font-semibold text-[#666]">Выплата</th>
                   <th className="px-3 py-2 text-right font-semibold text-[#666]">Дивиденд</th>
-                  <th className="px-3 py-2 text-right font-semibold text-[#666]">Дох-сть</th>
-                  <th className="px-3 py-2 text-left font-semibold text-[#666]">Посл. день покупки</th>
+                  <th className="px-3 py-2 text-right font-semibold text-[#666]">Доходность</th>
+                  <th className="px-3 py-2 text-left font-semibold text-[#666]">Последний день покупки</th>
                 </tr>
               </thead>
               <tbody>
@@ -626,13 +626,13 @@ const InstrumentCard: React.FC<{
               <div className="bg-white/40 rounded-[14px] px-4 py-2">
                 {fund!.market_capitalization != null && <FRow label="Капитализация" value={formatRub(fund!.market_capitalization, true)} />}
                 {fund!.price_to_sales_ttm != null && <FRow label="P/S TTM" value={fund!.price_to_sales_ttm.toFixed(2)} />}
-                {fund!.dividend_yield_daily_ttm != null && <FRow label="Дивид. доходность" value={`${fund!.dividend_yield_daily_ttm.toFixed(2)}%`} />}
-                {fund!.dividend_rate_ttm != null && <FRow label="Дивид. выплата" value={formatRub(fund!.dividend_rate_ttm)} />}
+                {fund!.dividend_yield_daily_ttm != null && <FRow label="Дивидендная доходность" value={`${fund!.dividend_yield_daily_ttm.toFixed(2)}%`} />}
+                {fund!.dividend_rate_ttm != null && <FRow label="Дивидендная выплата" value={formatRub(fund!.dividend_rate_ttm)} />}
                 {fund!.beta != null && <FRow label="Beta" value={fund!.beta.toFixed(2)} />}
                 {fund!.free_float != null && <FRow label="Free Float" value={`${fund!.free_float.toFixed(1)}%`} />}
-                {fund!.high_price_last_52_weeks != null && <FRow label="52-нед. макс." value={formatRub(fund!.high_price_last_52_weeks)} />}
-                {fund!.low_price_last_52_weeks != null && <FRow label="52-нед. мин." value={formatRub(fund!.low_price_last_52_weeks)} />}
-                {fund!.average_daily_volume_last_10_days != null && <FRow label="Ср. объём (10д)" value={fund!.average_daily_volume_last_10_days.toLocaleString('ru-RU')} />}
+                {fund!.high_price_last_52_weeks != null && <FRow label="52-нед. максимум" value={formatRub(fund!.high_price_last_52_weeks)} />}
+                {fund!.low_price_last_52_weeks != null && <FRow label="52-нед. минимум" value={formatRub(fund!.low_price_last_52_weeks)} />}
+                {fund!.average_daily_volume_last_10_days != null && <FRow label="Средний объём (10д)" value={fund!.average_daily_volume_last_10_days.toLocaleString('ru-RU')} />}
               </div>
             </div>
           )}

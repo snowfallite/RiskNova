@@ -18,6 +18,7 @@ type AdminTab = 'users' | 'ai' | 'settings';
 // ── Users Tab ─────────────────────────────────────────────────
 const UsersTab: React.FC = () => {
   const qc = useQueryClient();
+  const { user: currentUser } = useAuthStore();
   const [createOpen, setCreateOpen] = useState(false);
   const [editUser, setEditUser] = useState<Employee | null>(null);
   const [deleteUser, setDeleteUser] = useState<Employee | null>(null);
@@ -88,7 +89,9 @@ const UsersTab: React.FC = () => {
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button onClick={() => openEdit(u)} className="p-1.5 rounded-lg hover:bg-[#007AFF]/10 text-[#007AFF]"><Pencil size={14} /></button>
-                      <button onClick={() => setDeleteUser(u)} className="p-1.5 rounded-lg hover:bg-[#FF3B30]/10 text-[#FF3B30]"><Trash2 size={14} /></button>
+                      {u.id !== currentUser?.id && (
+                        <button onClick={() => setDeleteUser(u)} className="p-1.5 rounded-lg hover:bg-[#FF3B30]/10 text-[#FF3B30]"><Trash2 size={14} /></button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -313,6 +316,15 @@ const AiConfigTab: React.FC = () => {
 };
 
 // ── Settings Tab ──────────────────────────────────────────────
+const SETTING_META: Record<string, { label: string; hint?: string; unit?: string; type?: 'number' | 'url' | 'text' }> = {
+  cache_ttl_fundamentals:      { label: 'Кэш: фундаментальные данные',   hint: 'Как долго хранятся в кэше фундаментальные показатели (P/E, дивиденды и т.д.)',  unit: 'сек', type: 'number' },
+  cache_ttl_price:             { label: 'Кэш: текущие цены',             hint: 'Срок жизни кэша рыночных котировок',                                            unit: 'сек', type: 'number' },
+  cache_ttl_search:            { label: 'Кэш: поиск инструментов',       hint: 'Как долго хранятся результаты поиска инструментов',                             unit: 'сек', type: 'number' },
+  cache_ttl_analytics:         { label: 'Кэш: аналитика портфеля',       hint: 'Срок жизни кэша расчётов по портфелям',                                        unit: 'сек', type: 'number' },
+  max_positions_per_portfolio: { label: 'Макс. позиций в портфеле',      hint: 'Максимально допустимое количество позиций в одном портфеле',                   unit: 'шт',  type: 'number' },
+  broker_api_url:              { label: 'URL брокерского API',            hint: 'Базовый URL REST-интерфейса T-Bank Invest API',                                           type: 'url'  },
+};
+
 const SettingsTab: React.FC = () => {
   const qc = useQueryClient();
   const [editKey, setEditKey] = useState<string | null>(null);
@@ -332,33 +344,63 @@ const SettingsTab: React.FC = () => {
   if (isLoading) return <FullPageSpinner />;
 
   return (
-    <GlassCard noHover padding="p-0">
-      <div className="overflow-hidden">
-        {(settings ?? []).map((s) => (
-          <div key={s.setting_key} className="px-5 py-4 border-b border-white/20 last:border-0">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-mono font-semibold text-[#1A1A1A]">{s.setting_key}</p>
-                {s.description && <p className="text-xs text-[#666] mt-0.5">{s.description}</p>}
-              </div>
-              {editKey === s.setting_key ? (
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <input className="glass-input px-3 py-1.5 rounded-[10px] text-sm w-64" value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') updateMutation.mutate({ key: s.setting_key, value: editValue }); if (e.key === 'Escape') setEditKey(null); }} autoFocus />
-                  <button onClick={() => updateMutation.mutate({ key: s.setting_key, value: editValue })} className="p-1.5 rounded-lg bg-[#34C759]/10 text-[#34C759]"><Check size={14} /></button>
-                  <button onClick={() => setEditKey(null)} className="p-1.5 rounded-lg bg-[#666]/10 text-[#666]"><X size={14} /></button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-3 flex-shrink-0">
-                  <code className="text-sm bg-white/40 px-3 py-1 rounded-lg text-[#1A1A1A] max-w-xs truncate">{s.setting_value}</code>
-                  <button onClick={() => { setEditKey(s.setting_key); setEditValue(s.setting_value); }} className="p-1.5 rounded-lg hover:bg-[#007AFF]/10 text-[#007AFF]"><Pencil size={14} /></button>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-        {!settings?.length && <p className="px-5 py-8 text-sm text-[#666] text-center">Настройки не найдены</p>}
+    <div className="space-y-3">
+      <div className="px-1">
+        <p className="text-xs text-[#999]">Системные настройки управляют поведением кэша, лимитами и конфигурацией внешних API. Изменения вступают в силу немедленно.</p>
       </div>
-    </GlassCard>
+      <GlassCard noHover padding="p-0">
+        <div className="overflow-hidden divide-y divide-white/20">
+          {(settings ?? []).map((s) => {
+            const meta = SETTING_META[s.setting_key];
+            const label = meta?.label ?? s.setting_key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+            const hint = meta?.hint ?? s.description;
+            const unit = meta?.unit;
+            const inputType = meta?.type === 'number' ? 'number' : 'text';
+            const isEditing = editKey === s.setting_key;
+
+            return (
+              <div key={s.setting_key} className="px-5 py-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#1A1A1A]">{label}</p>
+                    {hint && <p className="text-xs text-[#888] mt-0.5 leading-relaxed">{hint}</p>}
+                  </div>
+                  {isEditing ? (
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <div className="relative flex items-center">
+                        <input
+                          type={inputType}
+                          className="glass-input px-3 py-1.5 rounded-[10px] text-sm w-48"
+                          value={editValue}
+                          onChange={(e) => setEditValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') updateMutation.mutate({ key: s.setting_key, value: editValue });
+                            if (e.key === 'Escape') setEditKey(null);
+                          }}
+                          autoFocus
+                        />
+                        {unit && <span className="absolute right-3 text-xs text-[#999] pointer-events-none">{unit}</span>}
+                      </div>
+                      <button onClick={() => updateMutation.mutate({ key: s.setting_key, value: editValue })} className="p-1.5 rounded-lg bg-[#34C759]/10 text-[#34C759] hover:bg-[#34C759]/20 transition-colors"><Check size={14} /></button>
+                      <button onClick={() => setEditKey(null)} className="p-1.5 rounded-lg bg-[#666]/10 text-[#666] hover:bg-[#666]/20 transition-colors"><X size={14} /></button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-sm font-semibold text-[#007AFF] bg-[#007AFF]/8 px-3 py-1 rounded-lg">{s.setting_value}</span>
+                        {unit && <span className="text-xs text-[#999]">{unit}</span>}
+                      </div>
+                      <button onClick={() => { setEditKey(s.setting_key); setEditValue(s.setting_value); }} className="p-1.5 rounded-lg hover:bg-[#007AFF]/10 text-[#007AFF] transition-colors"><Pencil size={14} /></button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {!settings?.length && <p className="px-5 py-10 text-sm text-[#666] text-center">Системные настройки не найдены</p>}
+        </div>
+      </GlassCard>
+    </div>
   );
 };
 

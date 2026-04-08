@@ -1,0 +1,29 @@
+# Frontend-specific dockerignore (overrides root .dockerignore for this build)
+# Excludes only what we don't need in the frontend image
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+
+# Secrets
+.env
+.env.local
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# IDE
+.vscode/
+.idea/
+
+# Backend source — not needed for frontend build
+src/
+scripts/
+docs/
+tests/
+
+# Frontend node_modules — installed fresh inside Docker
+front/node_modules/
