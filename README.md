@@ -6,6 +6,40 @@
 
 ---
 
+## Скриншоты
+
+**Главная страница (Dashboard)**
+![Dashboard](pics/main_page.jpg)
+
+**Клиенты**
+![Clients](pics/clients_page.jpg)
+
+**Портфели**
+![Portfolios](pics/porfolios.jpg)
+
+**Позиции портфеля**
+![Portfolio Positions](pics/porfolio_positions.jpg)
+
+**Риск-аналитика — часть 1**
+![Risk Analytics 1](pics/portfolio_risk_part_1.jpg)
+
+**Риск-аналитика — часть 2**
+![Risk Analytics 2](pics/portfolio_risk_part_2.jpg)
+
+**Карточка инструмента — часть 1**
+![Instrument Card 1](pics/instrument_card_part_1.jpg)
+
+**Карточка инструмента — часть 2**
+![Instrument Card 2](pics/instrument_card_part_2.jpg)
+
+**Раскрытие информации**
+![Disclosure](pics/disclosure_page.jpg)
+
+**Карточка годового отчёта**
+![Disclosure Report](pics/disclosure_report_year_card.jpg)
+
+---
+
 ## Возможности
 
 - **Портфели и позиции** — создание, редактирование, добавление и удаление позиций; расчёт текущей стоимости по рыночным ценам
